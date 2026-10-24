@@ -2,6 +2,7 @@ import { useState } from "react";
 import { graph } from "./graph/graphData";
 import { bfs } from "./algorithms/bfs";
 import { dijkstra } from "./algorithms/dijkstra";
+import { astar } from "./algorithms/astar";
 import { applyTraffic } from "./utils/applyTraffic";
 
 const roads = Object.entries(graph).flatMap(([node, neighbors]) =>
@@ -47,8 +48,10 @@ function App() {
     }
 
     if (algorithm === "A*") {
-      setRoute([]);
-      setCost("Implementation in progress");
+      const result = astar(updatedGraph, source, destination);
+
+      setRoute(result.path);
+      setCost(result.cost);
     }
   };
 
@@ -162,6 +165,12 @@ function App() {
 
       <h3>Selected Algorithm</h3>
       <p>{algorithm}</p>
+      {algorithm === "A*" && (
+        <p>
+          A* uses f(n) = g(n) + h(n), with h(n) estimated from the minimum
+          remaining hops and the cheapest road.
+        </p>
+      )}
 
       <h3>Traffic Condition</h3>
       <p>{traffic} traffic on {selectedRoad.start} - {selectedRoad.end}</p>
