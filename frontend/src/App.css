@@ -182,3 +182,124 @@
     border-right-color: var(--border);
   }
 }
+
+.graph-visualization {
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+.graph-visualization svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.graph-road {
+  stroke: var(--border);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.graph-road--route {
+  stroke: #16a34a;
+  stroke-width: 8;
+}
+
+.graph-road--traffic {
+  stroke: #ea580c;
+  stroke-dasharray: 9 6;
+}
+
+.graph-road--route.graph-road--traffic {
+  stroke: #c2410c;
+}
+
+.graph-road-weight {
+  fill: var(--text-h);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.graph-node {
+  fill: var(--bg);
+  stroke: #64748b;
+  stroke-width: 3;
+}
+
+.graph-node--source {
+  fill: #2563eb;
+  stroke: #1d4ed8;
+}
+
+.graph-node--destination {
+  fill: #7c3aed;
+  stroke: #6d28d9;
+}
+
+.graph-node-label {
+  fill: var(--text-h);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.graph-node--source + .graph-node-label,
+.graph-node--destination + .graph-node-label {
+  fill: #fff;
+}
+
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.graph-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.graph-legend__swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.graph-legend__swatch--source {
+  background: #2563eb;
+}
+
+.graph-legend__swatch--destination {
+  background: #7c3aed;
+}
+
+.graph-legend__swatch--route {
+  width: 22px;
+  height: 5px;
+  border-radius: 0;
+  background: #16a34a;
+}
+
+.graph-legend__swatch--traffic {
+  width: 22px;
+  height: 5px;
+  border-radius: 0;
+  background: #ea580c;
+}
+
+.graph-note {
+  font-size: 14px;
+}

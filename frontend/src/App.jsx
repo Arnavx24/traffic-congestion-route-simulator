@@ -4,6 +4,7 @@ import { bfs } from "./algorithms/bfs";
 import { dijkstra } from "./algorithms/dijkstra";
 import { astar } from "./algorithms/astar";
 import { compareRoutes } from "./algorithms/compareRoutes";
+import GraphVisualization from "./components/GraphVisualization";
 import { applyTraffic } from "./utils/applyTraffic";
 
 const roads = Object.entries(graph).flatMap(([node, neighbors]) =>
@@ -33,6 +34,12 @@ function App() {
     selectedRoad.end,
     traffic
   );
+
+  const clearResults = () => {
+    setComparison(null);
+    setRoute([]);
+    setCost(null);
+  };
 
   const findRoute = () => {
     if (algorithm === "BFS") {
@@ -73,7 +80,7 @@ function App() {
         <select
           value={source}
           onChange={(e) => {
-            setComparison(null);
+            clearResults();
             setSource(e.target.value);
           }}
         >
@@ -96,7 +103,7 @@ function App() {
         <select
           value={destination}
           onChange={(e) => {
-            setComparison(null);
+            clearResults();
             setDestination(e.target.value)
           }}
         >
@@ -119,7 +126,7 @@ function App() {
         <select
           value={algorithm}
           onChange={(e) => {
-            setComparison(null);
+            clearResults();
             setAlgorithm(e.target.value)
           }}
         >
@@ -137,7 +144,7 @@ function App() {
         <select
           value={selectedRoadId}
           onChange={(e) => {
-            setComparison(null);
+            clearResults();
             setSelectedRoadId(e.target.value);
           }}
         >
@@ -160,7 +167,7 @@ function App() {
         <select
           value={traffic}
           onChange={(e) => {
-            setComparison(null);
+            clearResults();
             setTraffic(e.target.value)
           }}
         >
@@ -209,6 +216,19 @@ function App() {
 
       <h3>Total Cost</h3>
       <p>{cost}</p>
+
+      <hr />
+
+      <h2>Road Network</h2>
+      <GraphVisualization
+        baseGraph={graph}
+        graph={updatedGraph}
+        roads={roads}
+        route={route}
+        source={source}
+        destination={destination}
+        selectedRoadId={selectedRoadId}
+      />
 
       <hr />
 
