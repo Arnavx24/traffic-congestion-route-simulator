@@ -3,6 +3,7 @@ import { graph } from "./graph/graphData";
 import { bfs } from "./algorithms/bfs";
 import { dijkstra } from "./algorithms/dijkstra";
 import { astar } from "./algorithms/astar";
+import { compareRoutes } from "./algorithms/compareRoutes";
 import { applyTraffic } from "./utils/applyTraffic";
 
 const roads = Object.entries(graph).flatMap(([node, neighbors]) =>
@@ -23,6 +24,7 @@ function App() {
   const [selectedRoadId, setSelectedRoadId] = useState(roads[0].id);
   const [traffic, setTraffic] = useState("Normal");
   const [cost, setCost] = useState(null);
+  const [comparison, setComparison] = useState(null);
 
   const selectedRoad = roads.find((road) => road.id === selectedRoadId);
   const updatedGraph = applyTraffic(
@@ -55,6 +57,10 @@ function App() {
     }
   };
 
+  const findComparison = () => {
+    setComparison(compareRoutes(updatedGraph, source, destination));
+  };
+
   return (
     <>
       <h1>Traffic Congestion Route Simulator</h1>
@@ -66,7 +72,10 @@ function App() {
 
         <select
           value={source}
-          onChange={(e) => setSource(e.target.value)}
+          onChange={(e) => {
+            setComparison(null);
+            setSource(e.target.value);
+          }}
         >
           {Object.keys(graph).map((node) => (
             <option
@@ -86,9 +95,10 @@ function App() {
 
         <select
           value={destination}
-          onChange={(e) =>
+          onChange={(e) => {
+            setComparison(null);
             setDestination(e.target.value)
-          }
+          }}
         >
           {Object.keys(graph).map((node) => (
             <option
@@ -108,9 +118,10 @@ function App() {
 
         <select
           value={algorithm}
-          onChange={(e) =>
+          onChange={(e) => {
+            setComparison(null);
             setAlgorithm(e.target.value)
-          }
+          }}
         >
           <option>BFS</option>
           <option>Dijkstra</option>
@@ -125,7 +136,10 @@ function App() {
 
         <select
           value={selectedRoadId}
-          onChange={(e) => setSelectedRoadId(e.target.value)}
+          onChange={(e) => {
+            setComparison(null);
+            setSelectedRoadId(e.target.value);
+          }}
         >
           {roads.map((road) => (
             <option
@@ -145,9 +159,10 @@ function App() {
 
         <select
           value={traffic}
-          onChange={(e) =>
+          onChange={(e) => {
+            setComparison(null);
             setTraffic(e.target.value)
-          }
+          }}
         >
           <option>Normal</option>
           <option>Medium</option>
@@ -159,6 +174,10 @@ function App() {
 
       <button onClick={findRoute}>
         Find Route
+      </button>
+      {" "}
+      <button onClick={findComparison}>
+        Compare Algorithms
       </button>
 
       <hr />
@@ -190,6 +209,50 @@ function App() {
 
       <h3>Total Cost</h3>
       <p>{cost}</p>
+
+      <hr />
+
+      <h2>Algorithm Comparison</h2>
+      {comparison ? (
+        <>
+          <p>
+            Comparing {source} to {destination} with {traffic.toLowerCase()} traffic on{" "}
+            {selectedRoad.start} - {selectedRoad.end}.
+          </p>
+          <p>
+            BFS chooses the fewest-road route; its cost below is calculated using
+            current road weights. Dijkstra and A* minimize total cost.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Algorithm</th>
+                <th scope="col">Objective</th>
+                <th scope="col">Route</th>
+                <th scope="col">Total Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map((result) => (
+                <tr key={result.algorithm}>
+                  <th scope="row">{result.algorithm}</th>
+                  <td>{result.objective}</td>
+                  <td>
+                    {result.path.length > 0
+                      ? result.path.join(" → ")
+                      : "No route"}
+                  </td>
+                  <td>
+                    {Number.isFinite(result.cost) ? result.cost : "Unavailable"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p>Select the route settings and click Compare Algorithms.</p>
+      )}
 
       <hr />
 
