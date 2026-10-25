@@ -33,20 +33,32 @@ export function compareRoutes(graph, source, destination) {
     {
       algorithm: "BFS",
       objective: "Fewest road segments",
-      path: breadthFirstPath,
-      cost: calculatePathCost(graph, breadthFirstPath)
+      path: breadthFirstPath.path,
+      cost: calculatePathCost(graph, breadthFirstPath.path),
+      expandedNodes: breadthFirstPath.expandedNodes,
+      examinedEdges: breadthFirstPath.examinedEdges,
+      preprocessingNodes: 0,
+      preprocessingEdges: 0
     },
     {
       algorithm: "Dijkstra",
       objective: "Minimum total cost",
       path: dijkstraResult.cost === Infinity ? [] : dijkstraResult.path,
-      cost: dijkstraResult.cost
+      cost: dijkstraResult.cost,
+      expandedNodes: dijkstraResult.expandedNodes,
+      examinedEdges: dijkstraResult.examinedEdges,
+      preprocessingNodes: 0,
+      preprocessingEdges: 0
     },
     {
       algorithm: "A*",
       objective: "Minimum total cost",
       path: aStarResult.path,
-      cost: aStarResult.cost
+      cost: aStarResult.cost,
+      expandedNodes: aStarResult.expandedNodes,
+      examinedEdges: aStarResult.examinedEdges,
+      preprocessingNodes: aStarResult.preprocessingNodes,
+      preprocessingEdges: aStarResult.preprocessingEdges
     }
   ];
 }

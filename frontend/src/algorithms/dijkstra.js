@@ -2,13 +2,17 @@ export function dijkstra(graph, start, end) {
   if (!Object.hasOwn(graph, start) || !Object.hasOwn(graph, end)) {
     return {
       path: [],
-      cost: Infinity
+      cost: Infinity,
+      expandedNodes: 0,
+      examinedEdges: 0
     };
   }
 
   const distances = {};
   const previous = {};
   const unvisited = [];
+  let expandedNodes = 0;
+  let examinedEdges = 0;
 
   Object.keys(graph).forEach((node) => {
     distances[node] = Infinity;
@@ -27,11 +31,14 @@ export function dijkstra(graph, start, end) {
       break;
     }
 
+    expandedNodes += 1;
+
     if (current === end) {
       break;
     }
 
     for (const neighbor of graph[current]) {
+      examinedEdges += 1;
       const newDistance =
         distances[current] + neighbor.weight;
 
@@ -45,7 +52,9 @@ export function dijkstra(graph, start, end) {
   if (distances[end] === Infinity) {
     return {
       path: [],
-      cost: Infinity
+      cost: Infinity,
+      expandedNodes,
+      examinedEdges
     };
   }
 
@@ -59,6 +68,8 @@ export function dijkstra(graph, start, end) {
 
   return {
     path,
-    cost: distances[end]
+    cost: distances[end],
+    expandedNodes,
+    examinedEdges
   };
 }

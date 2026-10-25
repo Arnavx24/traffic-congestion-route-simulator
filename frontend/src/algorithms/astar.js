@@ -3,9 +3,13 @@ function getHopDistancesToGoal(graph, goal) {
     Object.keys(graph).map((node) => [node, []])
   );
   let minimumWeight = Infinity;
+  let preprocessingEdges = 0;
+  let preprocessingNodes = 0;
 
   for (const [node, neighbors] of Object.entries(graph)) {
     for (const neighbor of neighbors) {
+      preprocessingEdges += 1;
+
       if (!Number.isFinite(neighbor.weight) || neighbor.weight < 0) {
         throw new Error("A* requires finite, non-negative edge weights");
       }
@@ -26,8 +30,11 @@ function getHopDistancesToGoal(graph, goal) {
 
   for (let index = 0; index < queue.length; index += 1) {
     const current = queue[index];
+    preprocessingNodes += 1;
 
     for (const predecessor of incomingEdges.get(current)) {
+      preprocessingEdges += 1;
+
       if (!hopDistances.has(predecessor)) {
         hopDistances.set(predecessor, hopDistances.get(current) + 1);
         queue.push(predecessor);
@@ -37,7 +44,9 @@ function getHopDistancesToGoal(graph, goal) {
 
   return {
     hopDistances,
-    minimumWeight: Number.isFinite(minimumWeight) ? minimumWeight : 0
+    minimumWeight: Number.isFinite(minimumWeight) ? minimumWeight : 0,
+    preprocessingNodes,
+    preprocessingEdges
   };
 }
 
@@ -60,19 +69,40 @@ function reconstructPath(previous, start, end) {
 
 export function astar(graph, start, end) {
   if (!Object.hasOwn(graph, start) || !Object.hasOwn(graph, end)) {
-    return { path: [], cost: Infinity };
+    return {
+      path: [],
+      cost: Infinity,
+      expandedNodes: 0,
+      examinedEdges: 0,
+      preprocessingNodes: 0,
+      preprocessingEdges: 0
+    };
   }
 
-  const { hopDistances, minimumWeight } = getHopDistancesToGoal(graph, end);
+  const {
+    hopDistances,
+    minimumWeight,
+    preprocessingNodes,
+    preprocessingEdges
+  } = getHopDistancesToGoal(graph, end);
 
   if (!hopDistances.has(start)) {
-    return { path: [], cost: Infinity };
+    return {
+      path: [],
+      cost: Infinity,
+      expandedNodes: 0,
+      examinedEdges: 0,
+      preprocessingNodes,
+      preprocessingEdges
+    };
   }
 
   const heuristic = (node) => hopDistances.get(node) * minimumWeight;
   const distances = new Map([[start, 0]]);
   const previous = new Map();
   const openSet = new Set([start]);
+  let expandedNodes = 0;
+  let examinedEdges = 0;
 
   while (openSet.size > 0) {
     let current;
@@ -87,16 +117,23 @@ export function astar(graph, start, end) {
       }
     }
 
+    expandedNodes += 1;
+
     if (current === end) {
       return {
         path: reconstructPath(previous, start, end),
-        cost: distances.get(end)
+        cost: distances.get(end),
+        expandedNodes,
+        examinedEdges,
+        preprocessingNodes,
+        preprocessingEdges
       };
     }
 
     openSet.delete(current);
 
     for (const neighbor of graph[current]) {
+      examinedEdges += 1;
       const newDistance = distances.get(current) + neighbor.weight;
 
       if (newDistance < (distances.get(neighbor.node) ?? Infinity)) {
@@ -107,5 +144,12 @@ export function astar(graph, start, end) {
     }
   }
 
-  return { path: [], cost: Infinity };
+  return {
+    path: [],
+    cost: Infinity,
+    expandedNodes,
+    examinedEdges,
+    preprocessingNodes,
+    preprocessingEdges
+  };
 }

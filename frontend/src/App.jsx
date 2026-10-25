@@ -70,8 +70,8 @@ function App() {
     if (algorithm === "BFS") {
       const result = bfs(routingGraph, source, destination);
 
-      setRoute(result);
-      setCost(result.length > 0 ? "Based on hop count" : "No route found");
+      setRoute(result.path);
+      setCost(result.path.length > 0 ? "Based on hop count" : "No route found");
     }
 
     if (algorithm === "Dijkstra") {
@@ -312,6 +312,10 @@ function App() {
             BFS chooses the fewest-road route; its cost below is calculated using
             current road weights. Dijkstra and A* minimize total cost.
           </p>
+          <p>
+            Counts are deterministic search work, not elapsed time. A* heuristic
+            setup work is reported separately.
+          </p>
           <table>
             <thead>
               <tr>
@@ -319,6 +323,10 @@ function App() {
                 <th scope="col">Objective</th>
                 <th scope="col">Route</th>
                 <th scope="col">Total Cost</th>
+                <th scope="col">Nodes Expanded</th>
+                <th scope="col">Edges Examined</th>
+                <th scope="col">Heuristic Setup Nodes</th>
+                <th scope="col">Heuristic Setup Edge Scans</th>
               </tr>
             </thead>
             <tbody>
@@ -334,6 +342,10 @@ function App() {
                   <td>
                     {Number.isFinite(result.cost) ? result.cost : "Unavailable"}
                   </td>
+                  <td>{result.expandedNodes}</td>
+                  <td>{result.examinedEdges}</td>
+                  <td>{result.preprocessingNodes}</td>
+                  <td>{result.preprocessingEdges}</td>
                 </tr>
               ))}
             </tbody>
