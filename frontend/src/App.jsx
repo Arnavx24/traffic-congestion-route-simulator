@@ -5,13 +5,18 @@ import { dijkstra } from "./algorithms/dijkstra";
 import { astar } from "./algorithms/astar";
 import { compareRoutes } from "./algorithms/compareRoutes";
 import GraphVisualization from "./components/GraphVisualization";
-import { applyTraffic } from "./utils/applyTraffic";
+import {
+  applyTraffic,
+  getEffectiveWeight,
+  getRoadConstraint,
+  getRoadId
+} from "./utils/applyTraffic";
 
 const roads = Object.entries(graph).flatMap(([node, neighbors]) =>
   neighbors
     .filter((neighbor) => node < neighbor.node)
     .map((neighbor) => ({
-      id: `${node}-${neighbor.node}`,
+      id: getRoadId(node, neighbor.node),
       start: node,
       end: neighbor.node
     }))
@@ -22,18 +27,11 @@ function App() {
   const [destination, setDestination] = useState("D");
   const [route, setRoute] = useState([]);
   const [algorithm, setAlgorithm] = useState("BFS");
-  const [selectedRoadId, setSelectedRoadId] = useState(roads[0].id);
-  const [traffic, setTraffic] = useState("Normal");
+  const [trafficConstraints, setTrafficConstraints] = useState({});
   const [cost, setCost] = useState(null);
   const [comparison, setComparison] = useState(null);
-
-  const selectedRoad = roads.find((road) => road.id === selectedRoadId);
-  const updatedGraph = applyTraffic(
-    graph,
-    selectedRoad.start,
-    selectedRoad.end,
-    traffic
-  );
+  const routingGraph = applyTraffic(graph, trafficConstraints);
+  const constrainedRoadCount = Object.keys(trafficConstraints).length;
 
   const clearResults = () => {
     setComparison(null);
@@ -41,31 +39,58 @@ function App() {
     setCost(null);
   };
 
+  const updateRoadConstraint = (roadId, updates) => {
+    clearResults();
+    setTrafficConstraints((currentConstraints) => {
+      const nextConstraint = {
+        ...getRoadConstraint(currentConstraints, roadId),
+        ...updates
+      };
+
+      if (nextConstraint.availability === "Open") {
+        nextConstraint.reason = "";
+      }
+
+      const nextConstraints = { ...currentConstraints };
+
+      if (
+        nextConstraint.availability === "Open" &&
+        nextConstraint.congestion === "Normal"
+      ) {
+        delete nextConstraints[roadId];
+      } else {
+        nextConstraints[roadId] = nextConstraint;
+      }
+
+      return nextConstraints;
+    });
+  };
+
   const findRoute = () => {
     if (algorithm === "BFS") {
-      const result = bfs(updatedGraph, source, destination);
+      const result = bfs(routingGraph, source, destination);
 
       setRoute(result);
-      setCost("Based on hop count");
+      setCost(result.length > 0 ? "Based on hop count" : "No route found");
     }
 
     if (algorithm === "Dijkstra") {
-      const result = dijkstra(updatedGraph, source, destination);
+      const result = dijkstra(routingGraph, source, destination);
 
       setRoute(result.path);
-      setCost(result.cost);
+      setCost(Number.isFinite(result.cost) ? result.cost : "No route found");
     }
 
     if (algorithm === "A*") {
-      const result = astar(updatedGraph, source, destination);
+      const result = astar(routingGraph, source, destination);
 
       setRoute(result.path);
-      setCost(result.cost);
+      setCost(Number.isFinite(result.cost) ? result.cost : "No route found");
     }
   };
 
   const findComparison = () => {
-    setComparison(compareRoutes(updatedGraph, source, destination));
+    setComparison(compareRoutes(routingGraph, source, destination));
   };
 
   return (
@@ -138,47 +163,6 @@ function App() {
 
       <br />
 
-      <div>
-        <label>Road: </label>
-
-        <select
-          value={selectedRoadId}
-          onChange={(e) => {
-            clearResults();
-            setSelectedRoadId(e.target.value);
-          }}
-        >
-          {roads.map((road) => (
-            <option
-              key={road.id}
-              value={road.id}
-            >
-              {road.start} - {road.end}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <br />
-
-      <div>
-        <label>Traffic Level: </label>
-
-        <select
-          value={traffic}
-          onChange={(e) => {
-            clearResults();
-            setTraffic(e.target.value)
-          }}
-        >
-          <option>Normal</option>
-          <option>Medium</option>
-          <option>Heavy</option>
-        </select>
-      </div>
-
-      <br />
-
       <button onClick={findRoute}>
         Find Route
       </button>
@@ -199,7 +183,11 @@ function App() {
       )}
 
       <h3>Traffic Condition</h3>
-      <p>{traffic} traffic on {selectedRoad.start} - {selectedRoad.end}</p>
+      <p>
+        {constrainedRoadCount === 0
+          ? "All roads open with normal traffic"
+          : `${constrainedRoadCount} road${constrainedRoadCount === 1 ? "" : "s"} with traffic constraints`}
+      </p>
 
       <h3>Source</h3>
       <p>{source}</p>
@@ -222,13 +210,94 @@ function App() {
       <h2>Road Network</h2>
       <GraphVisualization
         baseGraph={graph}
-        graph={updatedGraph}
         roads={roads}
+        constraints={trafficConstraints}
         route={route}
         source={source}
         destination={destination}
-        selectedRoadId={selectedRoadId}
       />
+
+      <hr />
+
+      <h2>Road Traffic Constraints</h2>
+      <p>
+        Set congestion and availability independently for each road. Closed
+        roads remain visible but are excluded from all routes.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Road</th>
+            <th scope="col">Congestion</th>
+            <th scope="col">Availability</th>
+            <th scope="col">Closure reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {roads.map((road) => {
+            const constraint = getRoadConstraint(
+              trafficConstraints,
+              road.id
+            );
+
+            return (
+              <tr key={road.id}>
+                <th scope="row">{road.start} - {road.end}</th>
+                <td>
+                  <select
+                    aria-label={`${road.start}-${road.end} congestion`}
+                    value={constraint.congestion}
+                    onChange={(event) =>
+                      updateRoadConstraint(road.id, {
+                        congestion: event.target.value
+                      })
+                    }
+                  >
+                    <option>Normal</option>
+                    <option>Medium</option>
+                    <option>Heavy</option>
+                  </select>
+                </td>
+                <td>
+                  <select
+                    aria-label={`${road.start}-${road.end} availability`}
+                    value={constraint.availability}
+                    onChange={(event) =>
+                      updateRoadConstraint(road.id, {
+                        availability: event.target.value
+                      })
+                    }
+                  >
+                    <option>Open</option>
+                    <option>Closed</option>
+                  </select>
+                </td>
+                <td>
+                  {constraint.availability === "Closed" ? (
+                    <select
+                      aria-label={`${road.start}-${road.end} closure reason`}
+                      value={constraint.reason}
+                      onChange={(event) =>
+                        updateRoadConstraint(road.id, {
+                          reason: event.target.value
+                        })
+                      }
+                    >
+                      <option value="">Unspecified</option>
+                      <option>Construction</option>
+                      <option>Accident</option>
+                      <option>Event</option>
+                      <option>Other</option>
+                    </select>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       <hr />
 
@@ -236,8 +305,8 @@ function App() {
       {comparison ? (
         <>
           <p>
-            Comparing {source} to {destination} with {traffic.toLowerCase()} traffic on{" "}
-            {selectedRoad.start} - {selectedRoad.end}.
+            Comparing {source} to {destination} with {constrainedRoadCount} active
+            road constraint{constrainedRoadCount === 1 ? "" : "s"}.
           </p>
           <p>
             BFS chooses the fewest-road route; its cost below is calculated using
@@ -283,15 +352,21 @@ function App() {
           const baseWeight = graph[road.start].find(
             (neighbor) => neighbor.node === road.end
           ).weight;
-          const effectiveWeight = updatedGraph[road.start].find(
-            (neighbor) => neighbor.node === road.end
-          ).weight;
+          const constraint = getRoadConstraint(trafficConstraints, road.id);
+          const effectiveWeight = getEffectiveWeight(
+            baseWeight,
+            constraint.congestion
+          );
 
           return (
             <li key={road.id}>
               {road.start} - {road.end}: {effectiveWeight}
               {effectiveWeight !== baseWeight
                 ? ` (base: ${baseWeight})`
+                : ""}
+              {` · ${constraint.congestion}`}
+              {constraint.availability === "Closed"
+                ? ` · CLOSED${constraint.reason ? `: ${constraint.reason}` : ""}`
                 : ""}
             </li>
           );

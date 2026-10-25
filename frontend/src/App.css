@@ -201,18 +201,33 @@
   stroke-linecap: round;
 }
 
-.graph-road--route {
-  stroke: #16a34a;
+.graph-road--medium {
+  stroke: #d97706;
+  stroke-width: 6;
+}
+
+.graph-road--heavy {
+  stroke: #ea580c;
   stroke-width: 8;
 }
 
-.graph-road--traffic {
-  stroke: #ea580c;
+.graph-road--closed {
+  stroke: #dc2626;
+  stroke-width: 7;
   stroke-dasharray: 9 6;
 }
 
-.graph-road--route.graph-road--traffic {
-  stroke: #c2410c;
+.graph-road-route-overlay {
+  stroke: #16a34a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.graph-road-closure-mark {
+  fill: none;
+  stroke: #b91c1c;
+  stroke-width: 4;
+  stroke-linecap: round;
 }
 
 .graph-road-weight {
@@ -293,11 +308,32 @@
   background: #16a34a;
 }
 
-.graph-legend__swatch--traffic {
+.graph-legend__swatch--normal {
+  width: 22px;
+  height: 5px;
+  border-radius: 0;
+  background: var(--border);
+}
+
+.graph-legend__swatch--medium {
+  width: 22px;
+  height: 5px;
+  border-radius: 0;
+  background: #d97706;
+}
+
+.graph-legend__swatch--heavy {
   width: 22px;
   height: 5px;
   border-radius: 0;
   background: #ea580c;
+}
+
+.graph-legend__swatch--closed {
+  width: 22px;
+  height: 5px;
+  border-radius: 0;
+  background: #dc2626;
 }
 
 .graph-note {

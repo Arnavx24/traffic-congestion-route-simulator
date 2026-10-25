@@ -1,4 +1,11 @@
 export function dijkstra(graph, start, end) {
+  if (!Object.hasOwn(graph, start) || !Object.hasOwn(graph, end)) {
+    return {
+      path: [],
+      cost: Infinity
+    };
+  }
+
   const distances = {};
   const previous = {};
   const unvisited = [];
@@ -16,6 +23,10 @@ export function dijkstra(graph, start, end) {
 
     const current = unvisited.shift();
 
+    if (distances[current] === Infinity) {
+      break;
+    }
+
     if (current === end) {
       break;
     }
@@ -29,6 +40,13 @@ export function dijkstra(graph, start, end) {
         previous[neighbor.node] = current;
       }
     }
+  }
+
+  if (distances[end] === Infinity) {
+    return {
+      path: [],
+      cost: Infinity
+    };
   }
 
   const path = [];

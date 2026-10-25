@@ -1,4 +1,8 @@
 import "../App.css";
+import {
+  getEffectiveWeight,
+  getRoadConstraint
+} from "../utils/applyTraffic";
 
 const nodePositions = {
   A: { x: 80, y: 190 },
@@ -22,12 +26,11 @@ function includesRoad(path, start, end) {
 
 function GraphVisualization({
   baseGraph,
-  graph,
   roads,
+  constraints,
   route,
   source,
-  destination,
-  selectedRoadId
+  destination
 }) {
   return (
     <div className="graph-visualization">
@@ -45,18 +48,18 @@ function GraphVisualization({
         {roads.map((road) => {
           const start = nodePositions[road.start];
           const end = nodePositions[road.end];
-          const weight = graph[road.start].find(
-            (neighbor) => neighbor.node === road.end
-          ).weight;
           const baseWeight = baseGraph[road.start].find(
             (neighbor) => neighbor.node === road.end
           ).weight;
-          const isCongestedRoad = road.id === selectedRoadId;
+          const constraint = getRoadConstraint(constraints, road.id);
+          const weight = getEffectiveWeight(baseWeight, constraint.congestion);
+          const isClosed = constraint.availability === "Closed";
           const isRouteRoad = includesRoad(route, road.start, road.end);
           const classes = [
             "graph-road",
-            isRouteRoad && "graph-road--route",
-            isCongestedRoad && "graph-road--traffic"
+            constraint.congestion === "Medium" && "graph-road--medium",
+            constraint.congestion === "Heavy" && "graph-road--heavy",
+            isClosed && "graph-road--closed"
           ]
             .filter(Boolean)
             .join(" ");
@@ -70,14 +73,34 @@ function GraphVisualization({
                 x2={end.x}
                 y2={end.y}
               />
+              {isRouteRoad && (
+                <line
+                  className="graph-road-route-overlay"
+                  x1={start.x}
+                  y1={start.y}
+                  x2={end.x}
+                  y2={end.y}
+                />
+              )}
               <text
                 className="graph-road-weight"
                 x={(start.x + end.x) / 2}
                 y={(start.y + end.y) / 2 - 8}
               >
-                {weight}
-                {weight !== baseWeight ? ` (${baseWeight})` : ""}
+                {weight !== baseWeight ? `${weight} (${baseWeight})` : weight}
+                {constraint.congestion !== "Normal"
+                  ? ` · ${constraint.congestion}`
+                  : ""}
+                {isClosed
+                  ? ` · CLOSED${constraint.reason ? `: ${constraint.reason}` : ""}`
+                  : ""}
               </text>
+              {isClosed && (
+                <path
+                  className="graph-road-closure-mark"
+                  d={`M ${(start.x + end.x) / 2 - 7} ${(start.y + end.y) / 2 - 7} l 14 14 m 0 -14 l -14 14`}
+                />
+              )}
             </g>
           );
         })}
@@ -111,14 +134,18 @@ function GraphVisualization({
         })}
       </svg>
       <ul className="graph-legend" aria-label="Graph legend">
+        <li><span className="graph-legend__swatch graph-legend__swatch--normal" />Normal road</li>
         <li><span className="graph-legend__swatch graph-legend__swatch--source" />Source</li>
         <li><span className="graph-legend__swatch graph-legend__swatch--destination" />Destination</li>
         <li><span className="graph-legend__swatch graph-legend__swatch--route" />Calculated route</li>
-        <li><span className="graph-legend__swatch graph-legend__swatch--traffic" />Selected traffic road</li>
+        <li><span className="graph-legend__swatch graph-legend__swatch--medium" />Medium traffic</li>
+        <li><span className="graph-legend__swatch graph-legend__swatch--heavy" />Heavy traffic</li>
+        <li><span className="graph-legend__swatch graph-legend__swatch--closed" />Closed road</li>
       </ul>
       <p className="graph-note">
-        Road labels show current weights; when a weight changes, the base weight
-        appears in parentheses. This schematic is not geographically scaled.
+        All physical roads remain visible. Road labels show effective weights;
+        base weights appear in parentheses when changed. Closed roads cannot be
+        routed. This schematic is not geographically scaled.
       </p>
     </div>
   );

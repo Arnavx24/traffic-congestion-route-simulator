@@ -4,36 +4,77 @@ const trafficMultipliers = {
   Heavy: 2
 };
 
-export function applyTraffic(graph, roadStart, roadEnd, level) {
-  const multiplier = trafficMultipliers[level];
+const availabilityStates = new Set(["Open", "Closed"]);
+
+export function getRoadId(start, end) {
+  return JSON.stringify([start, end].sort());
+}
+
+export function getRoadConstraint(constraints, roadId) {
+  return constraints[roadId] ?? {
+    availability: "Open",
+    congestion: "Normal",
+    reason: ""
+  };
+}
+
+export function getEffectiveWeight(baseWeight, congestion) {
+  const multiplier = trafficMultipliers[congestion];
 
   if (multiplier === undefined) {
-    throw new Error(`Unsupported traffic level: ${level}`);
+    throw new Error(`Unsupported traffic level: ${congestion}`);
   }
 
-  if (
-    !graph[roadStart]?.some((neighbor) => neighbor.node === roadEnd) ||
-    !graph[roadEnd]?.some((neighbor) => neighbor.node === roadStart)
-  ) {
-    throw new Error(`Road ${roadStart}-${roadEnd} is not in the graph`);
+  if (!Number.isFinite(baseWeight) || baseWeight < 0) {
+    throw new Error("Road weights must be finite and non-negative");
   }
 
-  const updatedGraph = {};
+  return Math.round(baseWeight * multiplier);
+}
 
-  for (const node in graph) {
-    updatedGraph[node] = graph[node].map((neighbor) => {
-      const selectedRoad =
-        (node === roadStart && neighbor.node === roadEnd) ||
-        (node === roadEnd && neighbor.node === roadStart);
+export function applyTraffic(graph, constraints = {}) {
+  const roadIds = new Set();
 
-      return {
-        ...neighbor,
-        weight: selectedRoad
-          ? Math.round(neighbor.weight * multiplier)
-          : neighbor.weight
-      };
+  for (const [node, neighbors] of Object.entries(graph)) {
+    for (const neighbor of neighbors) {
+      if (!Object.hasOwn(graph, neighbor.node)) {
+        throw new Error(`Edge references unknown node: ${neighbor.node}`);
+      }
+
+      roadIds.add(getRoadId(node, neighbor.node));
+    }
+  }
+
+  for (const roadId of Object.keys(constraints)) {
+    if (!roadIds.has(roadId)) {
+      throw new Error(`Traffic constraint references unknown road: ${roadId}`);
+    }
+  }
+
+  const routingGraph = {};
+
+  for (const [node, neighbors] of Object.entries(graph)) {
+    routingGraph[node] = neighbors.flatMap((neighbor) => {
+      const constraint = getRoadConstraint(
+        constraints,
+        getRoadId(node, neighbor.node)
+      );
+
+      if (!availabilityStates.has(constraint.availability)) {
+        throw new Error(
+          `Unsupported road availability: ${constraint.availability}`
+        );
+      }
+
+      const weight = getEffectiveWeight(neighbor.weight, constraint.congestion);
+
+      if (constraint.availability === "Closed") {
+        return [];
+      }
+
+      return [{ ...neighbor, weight }];
     });
   }
 
-  return updatedGraph;
+  return routingGraph;
 }
