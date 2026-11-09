@@ -30,8 +30,19 @@ function App() {
   const [trafficConstraints, setTrafficConstraints] = useState({});
   const [cost, setCost] = useState(null);
   const [comparison, setComparison] = useState(null);
+
   const routingGraph = applyTraffic(graph, trafficConstraints);
   const constrainedRoadCount = Object.keys(trafficConstraints).length;
+
+  const closedRoadCount = roads.filter(
+    (r) => trafficConstraints[r.id]?.availability === "Closed"
+  ).length;
+
+  const congestedRoadCount = roads.filter(
+    (r) =>
+      trafficConstraints[r.id]?.availability !== "Closed" &&
+      ["Medium", "Heavy"].includes(trafficConstraints[r.id]?.congestion)
+  ).length;
 
   const clearResults = () => {
     setComparison(null);
@@ -39,53 +50,39 @@ function App() {
     setCost(null);
   };
 
+  const resetConstraints = () => {
+    clearResults();
+    setTrafficConstraints({});
+  };
+
   const updateRoadConstraint = (roadId, updates) => {
     clearResults();
-    setTrafficConstraints((currentConstraints) => {
-      const nextConstraint = {
-        ...getRoadConstraint(currentConstraints, roadId),
-        ...updates
-      };
-
-      if (nextConstraint.availability === "Open") {
-        nextConstraint.reason = "";
-      }
-
-      const nextConstraints = { ...currentConstraints };
-
-      if (
-        nextConstraint.availability === "Open" &&
-        nextConstraint.congestion === "Normal"
-      ) {
-        delete nextConstraints[roadId];
+    setTrafficConstraints((curr) => {
+      const next = { ...getRoadConstraint(curr, roadId), ...updates };
+      if (next.availability === "Open") next.reason = "";
+      const result = { ...curr };
+      if (next.availability === "Open" && next.congestion === "Normal") {
+        delete result[roadId];
       } else {
-        nextConstraints[roadId] = nextConstraint;
+        result[roadId] = next;
       }
-
-      return nextConstraints;
+      return result;
     });
   };
 
   const findRoute = () => {
     if (algorithm === "BFS") {
-      const result = bfs(routingGraph, source, destination);
-
-      setRoute(result.path);
-      setCost(result.path.length > 0 ? "Based on hop count" : "No route found");
-    }
-
-    if (algorithm === "Dijkstra") {
-      const result = dijkstra(routingGraph, source, destination);
-
-      setRoute(result.path);
-      setCost(Number.isFinite(result.cost) ? result.cost : "No route found");
-    }
-
-    if (algorithm === "A*") {
-      const result = astar(routingGraph, source, destination);
-
-      setRoute(result.path);
-      setCost(Number.isFinite(result.cost) ? result.cost : "No route found");
+      const r = bfs(routingGraph, source, destination);
+      setRoute(r.path);
+      setCost(r.path.length > 0 ? "Based on hop count" : "No route found");
+    } else if (algorithm === "Dijkstra") {
+      const r = dijkstra(routingGraph, source, destination);
+      setRoute(r.path);
+      setCost(Number.isFinite(r.cost) ? r.cost : "No route found");
+    } else if (algorithm === "A*") {
+      const r = astar(routingGraph, source, destination);
+      setRoute(r.path);
+      setCost(Number.isFinite(r.cost) ? r.cost : "No route found");
     }
   };
 
@@ -94,297 +91,482 @@ function App() {
   };
 
   return (
-    <>
-      <h1>Traffic Congestion Route Simulator</h1>
+    <div className="app-container">
 
-      <h2>Route Finder</h2>
+      {/* Header */}
+      <header className="app-header">
+        <div className="header-brand">
+          <h1 className="brand-title">Route Simulator</h1>
+          <p className="brand-subtitle">
+            Pathfinding analysis under dynamic traffic conditions - BFS · Dijkstra · A*
+          </p>
+        </div>
+        <div className="header-meta">
+          <span className="meta-tag">Undirected Weighted Graph</span>
+          <span className="meta-tag">{Object.keys(graph).length} Nodes · {roads.length} Edges</span>
+        </div>
+      </header>
 
-      <div>
-        <label>Source: </label>
+      {/* Control Panel */}
+      <section className="card" aria-label="Route Configuration">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Configure</span>
+            <h2 className="card-title">Route Finder</h2>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {constrainedRoadCount > 0 && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={resetConstraints}
+              >
+                Reset {constrainedRoadCount} constraint{constrainedRoadCount > 1 ? "s" : ""}
+              </button>
+            )}
+            <span className={`tag ${constrainedRoadCount > 0 ? "tag--amber" : "tag--green"}`}>
+              {constrainedRoadCount === 0
+                ? "All roads clear"
+                : `${constrainedRoadCount} active constraint${constrainedRoadCount > 1 ? "s" : ""}`}
+            </span>
+          </div>
+        </div>
 
-        <select
-          value={source}
-          onChange={(e) => {
-            clearResults();
-            setSource(e.target.value);
-          }}
-        >
-          {Object.keys(graph).map((node) => (
-            <option
-              key={node}
-              value={node}
-            >
-              {node}
-            </option>
-          ))}
-        </select>
+        <div className="card-body">
+          <div className="controls-grid">
+            <div className="field">
+              <label htmlFor="select-source" className="field-label">
+                <span className="node-dot node-dot--src" />
+                Source
+              </label>
+              <select
+                id="select-source"
+                className="select-control"
+                value={source}
+                onChange={(e) => { clearResults(); setSource(e.target.value); }}
+              >
+                {Object.keys(graph).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="select-dest" className="field-label">
+                <span className="node-dot node-dot--dst" />
+                Destination
+              </label>
+              <select
+                id="select-dest"
+                className="select-control"
+                value={destination}
+                onChange={(e) => { clearResults(); setDestination(e.target.value); }}
+              >
+                {Object.keys(graph).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="select-algorithm" className="field-label">
+                <span className="node-dot node-dot--algo" />
+                Algorithm
+              </label>
+              <select
+                id="select-algorithm"
+                className="select-control"
+                value={algorithm}
+                onChange={(e) => { clearResults(); setAlgorithm(e.target.value); }}
+              >
+                <option value="BFS">BFS</option>
+                <option value="Dijkstra">Dijkstra</option>
+                <option value="A*">A*</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="controls-actions">
+            <button type="button" className="btn btn--secondary" onClick={findComparison}>
+              Compare Algorithms
+            </button>
+            <button type="button" className="btn btn--primary" onClick={findRoute}>
+              Find Route
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Route Info + Network Statistics */}
+      <div className="dashboard-split">
+
+        <section className="card" aria-label="Route Solution">
+          <div className="card-header">
+            <div className="card-title-row">
+              <span className="section-tag">Result</span>
+              <h2 className="card-title">Route Solution</h2>
+            </div>
+            <span className={`tag ${route.length > 0 ? "tag--blue" : "tag--gray"}`}>
+              {algorithm}
+            </span>
+          </div>
+          <div className="card-body route-solution-body">
+
+            <div className="route-path-box">
+              <div className="sub-label">Computed path</div>
+              {route.length > 0 ? (
+                <div className="route-chain">
+                  {route.map((node, idx) => (
+                    <span key={`${node}-${idx}`} className="route-chain-item">
+                      <span className={`node-badge ${
+                        node === source ? "node-badge--src"
+                        : node === destination ? "node-badge--dst"
+                        : "node-badge--mid"
+                      }`}>{node}</span>
+                      {idx < route.length - 1 && <span className="route-arrow">›</span>}
+                    </span>
+                  ))}
+                </div>
+              ) : cost === "No route found" ? (
+                <p className="route-no-path">No viable path - check road closures</p>
+              ) : (
+                <p className="route-placeholder">Select nodes and click Find Route</p>
+              )}
+            </div>
+
+            <div className="metrics-pair">
+              <div className="metric-tile">
+                <span className="metric-label">Total Cost</span>
+                <span className={`metric-value ${cost !== null && typeof cost === "number" ? "metric-value--blue" : ""}`}>
+                  {cost !== null && typeof cost === "number" ? cost : "-"}
+                </span>
+                {cost !== null && typeof cost === "string" && cost !== "No route found" && (
+                  <span className="metric-value--sm">{cost}</span>
+                )}
+              </div>
+              <div className="metric-tile">
+                <span className="metric-label">Hops</span>
+                <span className="metric-value">
+                  {route.length > 0 ? route.length - 1 : "-"}
+                </span>
+              </div>
+            </div>
+
+            {algorithm === "A*" && (
+              <div className="algo-note-box">
+                A* uses <code>f(n) = g(n) + h(n)</code>, with <code>h(n)</code> estimated
+                from the minimum remaining hops and the cheapest road.
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="card" aria-label="Network Statistics">
+          <div className="card-header">
+            <div className="card-title-row">
+              <span className="section-tag">Metrics</span>
+              <h2 className="card-title">Network Statistics</h2>
+            </div>
+          </div>
+          <div className="card-body">
+            <div className="stats-grid">
+              <div className="stat-tile">
+                <span className="stat-num">{Object.keys(graph).length}</span>
+                <span className="stat-name">Nodes</span>
+              </div>
+              <div className="stat-tile">
+                <span className="stat-num">{roads.length}</span>
+                <span className="stat-name">Roads</span>
+              </div>
+              <div className="stat-tile">
+                <span className={`stat-num ${constrainedRoadCount > 0 ? "stat-num--amber" : ""}`}>
+                  {constrainedRoadCount}
+                </span>
+                <span className="stat-name">Constraints</span>
+              </div>
+              <div className="stat-tile">
+                <span className={`stat-num ${closedRoadCount > 0 ? "stat-num--red" : ""}`}>
+                  {closedRoadCount}
+                </span>
+                <span className="stat-name">Closed</span>
+              </div>
+              <div className="stat-tile">
+                <span className={`stat-num ${congestedRoadCount > 0 ? "stat-num--amber" : ""}`}>
+                  {congestedRoadCount}
+                </span>
+                <span className="stat-name">Congested</span>
+              </div>
+              <div className="stat-tile">
+                <span className="stat-num stat-num--sm">{algorithm}</span>
+                <span className="stat-name">Algorithm</span>
+              </div>
+            </div>
+            <div className="traffic-status-row">
+              <span className={`status-dot ${constrainedRoadCount === 0 ? "status-dot--ok" : "status-dot--warn"}`} />
+              <span>
+                {constrainedRoadCount === 0
+                  ? "All roads open with normal traffic"
+                  : `${constrainedRoadCount} road${constrainedRoadCount === 1 ? "" : "s"} with active constraints`}
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <br />
+      {/* Network Visualization - largest section */}
+      <section className="card" aria-label="Road Network Visualization">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Visualization</span>
+            <h2 className="card-title">Road Network</h2>
+          </div>
+          <div className="viz-header-right">
+            <span className="endpoint-tag endpoint-tag--src">Source: {source}</span>
+            <span className="endpoint-tag endpoint-tag--dst">Destination: {destination}</span>
+          </div>
+        </div>
+        <div className="card-body">
+          <GraphVisualization
+            baseGraph={graph}
+            roads={roads}
+            constraints={trafficConstraints}
+            route={route}
+            source={source}
+            destination={destination}
+          />
+        </div>
+      </section>
 
-      <div>
-        <label>Destination: </label>
+      {/* Algorithm Comparison */}
+      <section className="card" aria-label="Algorithm Comparison">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Analysis</span>
+            <h2 className="card-title">Algorithm Comparison</h2>
+          </div>
+          {comparison && (
+            <span className="tag tag--blue">
+              {source} to {destination} &middot; {constrainedRoadCount} constraint{constrainedRoadCount !== 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+        <div className="card-body">
+          {comparison ? (
+            <>
+              <p className="comparison-note">
+                Comparing {source} to {destination} with {constrainedRoadCount} active road
+                constraint{constrainedRoadCount === 1 ? "" : "s"}. BFS chooses the fewest-road route; its
+                cost below is calculated using current road weights. Dijkstra and A* minimize total cost.
+                Counts are deterministic search work, not elapsed time. A* heuristic setup work is
+                reported separately.
+              </p>
+              <div className="table-scroll">
+                <table className="analysis-table">
+                  <thead>
+                    <tr>
+                      <th>Algorithm</th>
+                      <th>Objective</th>
+                      <th>Route</th>
+                      <th>Total Cost</th>
+                      <th>Nodes Expanded</th>
+                      <th>Edges Examined</th>
+                      <th>Heuristic Setup Nodes</th>
+                      <th>Heuristic Setup Edges</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparison.map((result) => {
+                      const isCurrent = result.algorithm === algorithm;
+                      return (
+                        <tr key={result.algorithm} className={isCurrent ? "tr-active" : ""}>
+                          <th scope="row">
+                            <div className="algo-name-cell">
+                              <span className="algo-label">{result.algorithm}</span>
+                              {isCurrent && <span className="active-badge">Active</span>}
+                            </div>
+                          </th>
+                          <td className="text-muted">{result.objective}</td>
+                          <td>
+                            {result.path.length > 0
+                              ? <code className="path-code">{result.path.join(" → ")}</code>
+                              : <span className="text-muted">No route</span>}
+                          </td>
+                          <td>
+                            <span className="cost-num">
+                              {Number.isFinite(result.cost) ? result.cost : "-"}
+                            </span>
+                          </td>
+                          <td className="count-num">{result.expandedNodes}</td>
+                          <td className="count-num">{result.examinedEdges}</td>
+                          <td className="count-num text-muted">{result.preprocessingNodes}</td>
+                          <td className="count-num text-muted">{result.preprocessingEdges}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="empty-state">
+              <p>Select the route settings and click Compare Algorithms.</p>
+              <button type="button" className="btn btn--secondary" onClick={findComparison}>
+                Compare Algorithms
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
 
-        <select
-          value={destination}
-          onChange={(e) => {
-            clearResults();
-            setDestination(e.target.value)
-          }}
-        >
-          {Object.keys(graph).map((node) => (
-            <option
-              key={node}
-              value={node}
-            >
-              {node}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <br />
-
-      <div>
-        <label>Algorithm: </label>
-
-        <select
-          value={algorithm}
-          onChange={(e) => {
-            clearResults();
-            setAlgorithm(e.target.value)
-          }}
-        >
-          <option>BFS</option>
-          <option>Dijkstra</option>
-          <option>A*</option>
-        </select>
-      </div>
-
-      <br />
-
-      <button onClick={findRoute}>
-        Find Route
-      </button>
-      {" "}
-      <button onClick={findComparison}>
-        Compare Algorithms
-      </button>
-
-      <hr />
-
-      <h3>Selected Algorithm</h3>
-      <p>{algorithm}</p>
-      {algorithm === "A*" && (
-        <p>
-          A* uses f(n) = g(n) + h(n), with h(n) estimated from the minimum
-          remaining hops and the cheapest road.
-        </p>
-      )}
-
-      <h3>Traffic Condition</h3>
-      <p>
-        {constrainedRoadCount === 0
-          ? "All roads open with normal traffic"
-          : `${constrainedRoadCount} road${constrainedRoadCount === 1 ? "" : "s"} with traffic constraints`}
-      </p>
-
-      <h3>Source</h3>
-      <p>{source}</p>
-
-      <h3>Destination</h3>
-      <p>{destination}</p>
-
-      <h3>Calculated Route</h3>
-      <p>
-        {route.length > 0
-          ? route.join(" → ")
-          : "Select nodes and click Find Route"}
-      </p>
-
-      <h3>Total Cost</h3>
-      <p>{cost}</p>
-
-      <hr />
-
-      <h2>Road Network</h2>
-      <GraphVisualization
-        baseGraph={graph}
-        roads={roads}
-        constraints={trafficConstraints}
-        route={route}
-        source={source}
-        destination={destination}
-      />
-
-      <hr />
-
-      <h2>Road Traffic Constraints</h2>
-      <p>
-        Set congestion and availability independently for each road. Closed
-        roads remain visible but are excluded from all routes.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Road</th>
-            <th scope="col">Congestion</th>
-            <th scope="col">Availability</th>
-            <th scope="col">Closure reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {roads.map((road) => {
-            const constraint = getRoadConstraint(
-              trafficConstraints,
-              road.id
-            );
-
-            return (
-              <tr key={road.id}>
-                <th scope="row">{road.start} - {road.end}</th>
-                <td>
-                  <select
-                    aria-label={`${road.start}-${road.end} congestion`}
-                    value={constraint.congestion}
-                    onChange={(event) =>
-                      updateRoadConstraint(road.id, {
-                        congestion: event.target.value
-                      })
-                    }
-                  >
-                    <option>Normal</option>
-                    <option>Medium</option>
-                    <option>Heavy</option>
-                  </select>
-                </td>
-                <td>
-                  <select
-                    aria-label={`${road.start}-${road.end} availability`}
-                    value={constraint.availability}
-                    onChange={(event) =>
-                      updateRoadConstraint(road.id, {
-                        availability: event.target.value
-                      })
-                    }
-                  >
-                    <option>Open</option>
-                    <option>Closed</option>
-                  </select>
-                </td>
-                <td>
-                  {constraint.availability === "Closed" ? (
-                    <select
-                      aria-label={`${road.start}-${road.end} closure reason`}
-                      value={constraint.reason}
-                      onChange={(event) =>
-                        updateRoadConstraint(road.id, {
-                          reason: event.target.value
-                        })
-                      }
-                    >
-                      <option value="">Unspecified</option>
-                      <option>Construction</option>
-                      <option>Accident</option>
-                      <option>Event</option>
-                      <option>Other</option>
-                    </select>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <hr />
-
-      <h2>Algorithm Comparison</h2>
-      {comparison ? (
-        <>
-          <p>
-            Comparing {source} to {destination} with {constrainedRoadCount} active
-            road constraint{constrainedRoadCount === 1 ? "" : "s"}.
+      {/* Road Traffic Constraints */}
+      <section className="card" aria-label="Road Traffic Constraints">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Simulation</span>
+            <h2 className="card-title">Road Traffic Constraints</h2>
+          </div>
+          <span className={`tag ${constrainedRoadCount > 0 ? "tag--amber" : "tag--gray"}`}>
+            {constrainedRoadCount} modified
+          </span>
+        </div>
+        <div className="card-body">
+          <p className="card-desc">
+            Set congestion and availability independently for each road. Closed roads remain
+            visible but are excluded from all routes.
           </p>
-          <p>
-            BFS chooses the fewest-road route; its cost below is calculated using
-            current road weights. Dijkstra and A* minimize total cost.
-          </p>
-          <p>
-            Counts are deterministic search work, not elapsed time. A* heuristic
-            setup work is reported separately.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Algorithm</th>
-                <th scope="col">Objective</th>
-                <th scope="col">Route</th>
-                <th scope="col">Total Cost</th>
-                <th scope="col">Nodes Expanded</th>
-                <th scope="col">Edges Examined</th>
-                <th scope="col">Heuristic Setup Nodes</th>
-                <th scope="col">Heuristic Setup Edge Scans</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparison.map((result) => (
-                <tr key={result.algorithm}>
-                  <th scope="row">{result.algorithm}</th>
-                  <td>{result.objective}</td>
-                  <td>
-                    {result.path.length > 0
-                      ? result.path.join(" → ")
-                      : "No route"}
-                  </td>
-                  <td>
-                    {Number.isFinite(result.cost) ? result.cost : "Unavailable"}
-                  </td>
-                  <td>{result.expandedNodes}</td>
-                  <td>{result.examinedEdges}</td>
-                  <td>{result.preprocessingNodes}</td>
-                  <td>{result.preprocessingEdges}</td>
+          <div className="constraints-scroll">
+            <table className="constraints-table">
+              <thead>
+                <tr>
+                  <th scope="col">Road</th>
+                  <th scope="col">Base Weight</th>
+                  <th scope="col">Congestion</th>
+                  <th scope="col">Availability</th>
+                  <th scope="col">Closure Reason</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      ) : (
-        <p>Select the route settings and click Compare Algorithms.</p>
-      )}
+              </thead>
+              <tbody>
+                {roads.map((road) => {
+                  const bw = graph[road.start].find((n) => n.node === road.end).weight;
+                  const constraint = getRoadConstraint(trafficConstraints, road.id);
+                  const eff = getEffectiveWeight(bw, constraint.congestion);
+                  const isClosed = constraint.availability === "Closed";
 
-      <hr />
+                  return (
+                    <tr
+                      key={road.id}
+                      className={isClosed ? "tr-closed" : constraint.congestion !== "Normal" ? "tr-congested" : ""}
+                    >
+                      <th scope="row">
+                        <span className="road-name">{road.start} – {road.end}</span>
+                        <span className="road-eff">
+                          Effective: {eff}{eff !== bw ? ` (base: ${bw})` : ""}
+                        </span>
+                      </th>
+                      <td>
+                        <code className="base-weight-val">{bw}</code>
+                      </td>
+                      <td>
+                        <select
+                          className={`table-select select-congestion--${constraint.congestion.toLowerCase()}`}
+                          aria-label={`${road.start}-${road.end} congestion`}
+                          value={constraint.congestion}
+                          onChange={(e) => updateRoadConstraint(road.id, { congestion: e.target.value })}
+                        >
+                          <option value="Normal">Normal</option>
+                          <option value="Medium">Medium</option>
+                          <option value="Heavy">Heavy</option>
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className={`table-select select-avail--${isClosed ? "closed" : "open"}`}
+                          aria-label={`${road.start}-${road.end} availability`}
+                          value={constraint.availability}
+                          onChange={(e) => updateRoadConstraint(road.id, { availability: e.target.value })}
+                        >
+                          <option value="Open">Open</option>
+                          <option value="Closed">Closed</option>
+                        </select>
+                      </td>
+                      <td>
+                        {isClosed ? (
+                          <select
+                            className="table-select select-reason"
+                            aria-label={`${road.start}-${road.end} closure reason`}
+                            value={constraint.reason}
+                            onChange={(e) => updateRoadConstraint(road.id, { reason: e.target.value })}
+                          >
+                            <option value="">Unspecified</option>
+                            <option value="Construction">Construction</option>
+                            <option value="Accident">Accident</option>
+                            <option value="Event">Event</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        ) : (
+                          <span className="text-muted">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-      <h2>Road Connections</h2>
+      {/* Road Connections */}
+      <section className="card" aria-label="Road Connections">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Graph Data</span>
+            <h2 className="card-title">Road Connections</h2>
+          </div>
+          <span className="tag tag--gray">{roads.length} edges</span>
+        </div>
+        <div className="card-body">
+          <div className="connections-grid">
+            {roads.map((road) => {
+              const bw = graph[road.start].find((n) => n.node === road.end).weight;
+              const constraint = getRoadConstraint(trafficConstraints, road.id);
+              const eff = getEffectiveWeight(bw, constraint.congestion);
+              const isClosed = constraint.availability === "Closed";
+              const modified = eff !== bw || isClosed;
 
-      <ul>
-        {roads.map((road) => {
-          const baseWeight = graph[road.start].find(
-            (neighbor) => neighbor.node === road.end
-          ).weight;
-          const constraint = getRoadConstraint(trafficConstraints, road.id);
-          const effectiveWeight = getEffectiveWeight(
-            baseWeight,
-            constraint.congestion
-          );
+              return (
+                <div
+                  key={road.id}
+                  className={`conn-card ${isClosed ? "conn-card--closed" : modified ? "conn-card--modified" : ""}`}
+                >
+                  <div className="conn-top">
+                    <span className="conn-nodes">{road.start} – {road.end}</span>
+                    <span className="conn-cost">
+                      {eff}
+                      {eff !== bw && <span className="conn-base"> ({bw})</span>}
+                    </span>
+                  </div>
+                  <div className="conn-tags">
+                    <span className={`cong-tag cong-tag--${constraint.congestion.toLowerCase()}`}>
+                      {constraint.congestion}
+                    </span>
+                    {isClosed && (
+                      <span className="closed-tag-sm">
+                        Closed{constraint.reason ? `: ${constraint.reason}` : ""}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-          return (
-            <li key={road.id}>
-              {road.start} - {road.end}: {effectiveWeight}
-              {effectiveWeight !== baseWeight
-                ? ` (base: ${baseWeight})`
-                : ""}
-              {` · ${constraint.congestion}`}
-              {constraint.availability === "Closed"
-                ? ` · CLOSED${constraint.reason ? `: ${constraint.reason}` : ""}`
-                : ""}
-            </li>
-          );
-        })}
-      </ul>
-    </>
+      <footer className="app-footer">
+        Route Simulator - BFS · Dijkstra · A*
+      </footer>
+    </div>
   );
 }
 
