@@ -719,6 +719,21 @@
 
 .floyd-empty-state { padding: 20px; }
 
+.complexity-table { min-width: 760px; }
+
+.complexity-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.complexity-note {
+  margin-top: 12px;
+  color: var(--text-4);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;

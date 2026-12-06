@@ -26,6 +26,33 @@ const roads = Object.entries(graph).flatMap(([node, neighbors]) =>
     }))
 );
 
+const complexityRows = [
+  {
+    algorithm: "BFS",
+    purpose: "Fewest road segments",
+    time: "O(V² + E)",
+    space: "O(V²)"
+  },
+  {
+    algorithm: "Dijkstra",
+    purpose: "Minimum-cost single-pair route",
+    time: "O(V² log V + E)",
+    space: "O(V)"
+  },
+  {
+    algorithm: "A*",
+    purpose: "Heuristic minimum-cost single-pair route",
+    time: "O(V² + E)",
+    space: "O(V + E)"
+  },
+  {
+    algorithm: "Floyd-Warshall",
+    purpose: "Minimum costs between all pairs",
+    time: "O(V³)",
+    space: "O(V²)"
+  }
+];
+
 function App() {
   const [source, setSource] = useState("A");
   const [destination, setDestination] = useState("D");
@@ -428,6 +455,79 @@ function App() {
               </button>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Complexity Dashboard */}
+      <section className="card" aria-label="Complexity Dashboard">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">DAA Analysis</span>
+            <h2 className="card-title">Complexity Dashboard</h2>
+          </div>
+          <span className="tag tag--gray">
+            {Object.keys(graph).length} nodes · {roads.length} roads
+          </span>
+        </div>
+        <div className="card-body">
+          <p className="comparison-note">
+            Complexity columns show asymptotic time and auxiliary space, not execution
+            speed. Work counts are deterministic operation counts from the most recent
+            Compare Algorithms run, not timing measurements.
+          </p>
+          <div className="table-scroll">
+            <table className="analysis-table complexity-table">
+              <thead>
+                <tr>
+                  <th scope="col" rowSpan="2">Algorithm</th>
+                  <th scope="col" rowSpan="2">Purpose</th>
+                  <th scope="colgroup" colSpan="2">Asymptotic Complexity</th>
+                  <th scope="colgroup" colSpan="2">Deterministic Work Counts</th>
+                </tr>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Space</th>
+                  <th scope="col">Expanded Nodes</th>
+                  <th scope="col">Examined Edges</th>
+                </tr>
+              </thead>
+              <tbody>
+                {complexityRows.map((row) => {
+                  const metrics = comparison?.find(
+                    (result) => result.algorithm === row.algorithm
+                  );
+                  const isFloydWarshall = row.algorithm === "Floyd-Warshall";
+
+                  return (
+                    <tr key={row.algorithm}>
+                      <th scope="row">
+                        <span className="algo-label">{row.algorithm}</span>
+                      </th>
+                      <td className="text-muted">{row.purpose}</td>
+                      <td className="complexity-value">{row.time}</td>
+                      <td className="complexity-value">{row.space}</td>
+                      <td className="count-num">
+                        {isFloydWarshall
+                          ? <span className="text-muted" title="All-pairs dynamic programming does not use search counters">N/A</span>
+                          : metrics?.expandedNodes ?? <span className="text-muted">-</span>}
+                      </td>
+                      <td className="count-num">
+                        {isFloydWarshall
+                          ? <span className="text-muted" title="All-pairs dynamic programming does not use search counters">N/A</span>
+                          : metrics?.examinedEdges ?? <span className="text-muted">-</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="complexity-note">
+            Bounds reflect the current implementations: BFS stores copied paths, Dijkstra
+            repeatedly sorts its unvisited nodes, and A* scans its open set. Floyd-Warshall
+            uses all-pairs dynamic programming, so search-specific work counts are not
+            applicable.
+          </p>
         </div>
       </section>
 
