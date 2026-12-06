@@ -702,6 +702,23 @@
 
 .text-muted { color: var(--text-4); }
 
+.floyd-actions {
+  justify-content: flex-start;
+  padding-top: 0;
+  border-top: 0;
+  margin-bottom: 14px;
+}
+
+.floyd-route { margin-bottom: 12px; }
+
+.floyd-matrix th,
+.floyd-matrix td {
+  min-width: 56px;
+  text-align: center;
+}
+
+.floyd-empty-state { padding: 20px; }
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;

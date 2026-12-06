@@ -4,6 +4,10 @@ import { bfs } from "./algorithms/bfs";
 import { dijkstra } from "./algorithms/dijkstra";
 import { astar } from "./algorithms/astar";
 import { compareRoutes } from "./algorithms/compareRoutes";
+import {
+  floydWarshall,
+  reconstructFloydWarshallPath
+} from "./algorithms/floydWarshall";
 import GraphVisualization from "./components/GraphVisualization";
 import {
   applyTraffic,
@@ -30,9 +34,13 @@ function App() {
   const [trafficConstraints, setTrafficConstraints] = useState({});
   const [cost, setCost] = useState(null);
   const [comparison, setComparison] = useState(null);
+  const [allPairs, setAllPairs] = useState(null);
 
   const routingGraph = applyTraffic(graph, trafficConstraints);
   const constrainedRoadCount = Object.keys(trafficConstraints).length;
+  const allPairsPath = allPairs
+    ? reconstructFloydWarshallPath(allPairs, source, destination)
+    : [];
 
   const closedRoadCount = roads.filter(
     (r) => trafficConstraints[r.id]?.availability === "Closed"
@@ -48,6 +56,7 @@ function App() {
     setComparison(null);
     setRoute([]);
     setCost(null);
+    setAllPairs(null);
   };
 
   const resetConstraints = () => {
@@ -90,6 +99,10 @@ function App() {
     setComparison(compareRoutes(routingGraph, source, destination));
   };
 
+  const calculateAllPairs = () => {
+    setAllPairs(floydWarshall(routingGraph));
+  };
+
   return (
     <div className="app-container">
 
@@ -98,7 +111,7 @@ function App() {
         <div className="header-brand">
           <h1 className="brand-title">Route Simulator</h1>
           <p className="brand-subtitle">
-            Pathfinding analysis under dynamic traffic conditions - BFS · Dijkstra · A*
+            Pathfinding analysis under dynamic traffic conditions - BFS · Dijkstra · A* · Floyd-Warshall
           </p>
         </div>
         <div className="header-meta">
@@ -418,6 +431,70 @@ function App() {
         </div>
       </section>
 
+      {/* All-Pairs Shortest Paths */}
+      <section className="card" aria-label="Floyd-Warshall All-Pairs Shortest Paths">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">All-Pairs Analysis</span>
+            <h2 className="card-title">Floyd-Warshall</h2>
+          </div>
+          <span className="tag tag--gray">O(V³) time · O(V²) space</span>
+        </div>
+        <div className="card-body">
+          <p className="comparison-note">
+            Computes minimum costs between every pair of nodes using the current road weights
+            and closures. For each intermediate node k, it updates costs using
+            {" "}<code>d[i][j] = min(d[i][j], d[i][k] + d[k][j])</code>.
+          </p>
+          <div className="controls-actions floyd-actions">
+            <button type="button" className="btn btn--secondary" onClick={calculateAllPairs}>
+              Compute All-Pairs Costs
+            </button>
+          </div>
+          {allPairs ? (
+            <>
+              <p className="comparison-note floyd-route">
+                Current selected route ({source} to {destination}):{" "}
+                {allPairsPath.length > 0 ? allPairsPath.join(" → ") : "No route"} · Cost:{" "}
+                {Number.isFinite(allPairs.distances[source][destination])
+                  ? allPairs.distances[source][destination]
+                  : "∞"}
+              </p>
+              <div className="table-scroll">
+                <table className="analysis-table floyd-matrix">
+                  <thead>
+                    <tr>
+                      <th scope="col">From / To</th>
+                      {allPairs.nodes.map((node) => (
+                        <th key={node} scope="col">{node}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allPairs.nodes.map((from) => (
+                      <tr key={from}>
+                        <th scope="row">{from}</th>
+                        {allPairs.nodes.map((to) => (
+                          <td key={to} className="count-num">
+                            {Number.isFinite(allPairs.distances[from][to])
+                              ? allPairs.distances[from][to]
+                              : "∞"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="empty-state floyd-empty-state">
+              <p>Compute the matrix to see shortest costs between all node pairs.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Road Traffic Constraints */}
       <section className="card" aria-label="Road Traffic Constraints">
         <div className="card-header">
@@ -564,7 +641,7 @@ function App() {
       </section>
 
       <footer className="app-footer">
-        Route Simulator - BFS · Dijkstra · A*
+        Route Simulator - BFS · Dijkstra · A* · Floyd-Warshall
       </footer>
     </div>
   );
