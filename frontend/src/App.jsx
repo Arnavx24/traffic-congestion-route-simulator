@@ -4,6 +4,7 @@ import { bfs } from "./algorithms/bfs";
 import { dijkstra } from "./algorithms/dijkstra";
 import { astar } from "./algorithms/astar";
 import { compareRoutes } from "./algorithms/compareRoutes";
+import { prim } from "./algorithms/prim";
 import {
   floydWarshall,
   reconstructFloydWarshallPath
@@ -62,6 +63,7 @@ function App() {
   const [cost, setCost] = useState(null);
   const [comparison, setComparison] = useState(null);
   const [allPairs, setAllPairs] = useState(null);
+  const [mstResult, setMstResult] = useState(null);
 
   const routingGraph = applyTraffic(graph, trafficConstraints);
   const constrainedRoadCount = Object.keys(trafficConstraints).length;
@@ -88,11 +90,13 @@ function App() {
 
   const resetConstraints = () => {
     clearResults();
+    setMstResult(null);
     setTrafficConstraints({});
   };
 
   const updateRoadConstraint = (roadId, updates) => {
     clearResults();
+    setMstResult(null);
     setTrafficConstraints((curr) => {
       const next = { ...getRoadConstraint(curr, roadId), ...updates };
       if (next.availability === "Open") next.reason = "";
@@ -128,6 +132,10 @@ function App() {
 
   const calculateAllPairs = () => {
     setAllPairs(floydWarshall(routingGraph));
+  };
+
+  const calculateMst = () => {
+    setMstResult(prim(routingGraph));
   };
 
   return (
@@ -590,6 +598,87 @@ function App() {
           ) : (
             <div className="empty-state floyd-empty-state">
               <p>Compute the matrix to see shortest costs between all node pairs.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Minimum Spanning Tree Analysis */}
+      <section className="card" aria-label="Minimum Spanning Tree Analysis">
+        <div className="card-header">
+          <div className="card-title-row">
+            <span className="section-tag">Greedy Algorithm</span>
+            <h2 className="card-title">Minimum Spanning Tree Analysis</h2>
+          </div>
+          <span className="tag tag--gray">Prim · O(V² + E)</span>
+        </div>
+        <div className="card-body">
+          <p className="comparison-note">
+            Prim grows a minimum-cost tree by repeatedly adding the cheapest road
+            connecting the current tree to a new node. It uses active traffic weights;
+            closed roads are excluded.
+          </p>
+          <div className="controls-actions floyd-actions">
+            <button type="button" className="btn btn--secondary" onClick={calculateMst}>
+              Compute Minimum Spanning Tree
+            </button>
+          </div>
+          {mstResult ? (
+            <>
+              <div className="mst-summary">
+                <div className="metric-tile">
+                  <span className="metric-label">Connectivity</span>
+                  <span className={`tag ${mstResult.connected ? "tag--green" : "tag--red"}`}>
+                    {mstResult.connected ? "Connected" : "Disconnected"}
+                  </span>
+                </div>
+                <div className="metric-tile">
+                  <span className="metric-label">Total MST Cost</span>
+                  <span className="metric-value">
+                    {mstResult.connected ? mstResult.totalCost : "—"}
+                  </span>
+                </div>
+                <div className="metric-tile">
+                  <span className="metric-label">Complexity</span>
+                  <span className="mst-complexity">O(V² + E) time · O(V) space</span>
+                </div>
+              </div>
+              {mstResult.connected ? (
+                <>
+                  <h3 className="sub-label mst-roads-heading">Selected Roads</h3>
+                  {mstResult.edges.length > 0 ? (
+                    <div className="table-scroll">
+                      <table className="analysis-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Road</th>
+                            <th scope="col">Weight</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {mstResult.edges.map((edge) => (
+                            <tr key={`${edge.start}-${edge.end}`}>
+                              <th scope="row">{edge.start} – {edge.end}</th>
+                              <td className="count-num">{edge.weight}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-muted">A single-node graph requires no roads.</p>
+                  )}
+                </>
+              ) : (
+                <p className="route-no-path">
+                  No spanning tree exists because the open routing graph is disconnected.
+                  No partial tree is shown.
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="empty-state floyd-empty-state">
+              <p>Compute the tree to see the selected roads and total cost.</p>
             </div>
           )}
         </div>

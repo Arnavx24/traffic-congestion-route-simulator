@@ -734,6 +734,25 @@
   line-height: 1.5;
 }
 
+.mst-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mst-complexity {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.mst-roads-heading { margin-top: 4px; }
+
+@media (max-width: 600px) {
+  .mst-summary { grid-template-columns: 1fr; }
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;
