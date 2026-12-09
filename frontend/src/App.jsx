@@ -10,6 +10,7 @@ import {
   reconstructFloydWarshallPath
 } from "./algorithms/floydWarshall";
 import GraphVisualization from "./components/GraphVisualization";
+import PuneView from "./components/PuneView";
 import {
   applyTraffic,
   getEffectiveWeight,
@@ -55,6 +56,7 @@ const complexityRows = [
 ];
 
 function App() {
+  const [dataset, setDataset] = useState("pune");
   const [source, setSource] = useState("A");
   const [destination, setDestination] = useState("D");
   const [route, setRoute] = useState([]);
@@ -138,22 +140,52 @@ function App() {
     setMstResult(prim(routingGraph));
   };
 
+  if (dataset === "pune") {
+    return (
+      <div className="app-container">
+        <header className="app-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+          <div className="header-brand">
+            <h1 className="brand-title">Pune Urban Traffic Intelligence System</h1>
+            <p className="brand-subtitle">Graph-based decision-support platform (OSM data, offline-first)</p>
+          </div>
+          <div>
+            <label style={{ fontSize: "13px", marginRight: "8px" }}>Dataset:</label>
+            <select value={dataset} onChange={(e) => setDataset(e.target.value)} style={{ padding: "6px 10px", borderRadius: "6px" }}>
+              <option value="pune">Pune core network (Leaflet)</option>
+              <option value="demo">Educational demo graph (SVG)</option>
+            </select>
+          </div>
+        </header>
+        <main style={{ padding: "16px 24px" }}>
+          <PuneView />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
 
       {/* Header */}
-      <header className="app-header">
+      <header className="app-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
         <div className="header-brand">
           <h1 className="brand-title">Route Simulator</h1>
           <p className="brand-subtitle">
-            Pathfinding analysis under dynamic traffic conditions - BFS · Dijkstra · A* · Floyd-Warshall
+            Educational demo graph
           </p>
         </div>
+        <div>
+          <label style={{ fontSize: "13px", marginRight: "8px" }}>Dataset:</label>
+          <select value={dataset} onChange={(e) => setDataset(e.target.value)} style={{ padding: "6px 10px", borderRadius: "6px" }}>
+            <option value="pune">Pune core network (Leaflet)</option>
+            <option value="demo">Educational demo graph (SVG)</option>
+          </select>
+        </div>
+      </header>
         <div className="header-meta">
           <span className="meta-tag">Undirected Weighted Graph</span>
           <span className="meta-tag">{Object.keys(graph).length} Nodes · {roads.length} Edges</span>
         </div>
-      </header>
 
       {/* Control Panel */}
       <section className="card" aria-label="Route Configuration">

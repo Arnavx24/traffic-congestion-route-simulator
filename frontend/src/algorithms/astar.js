@@ -67,7 +67,7 @@ function reconstructPath(previous, start, end) {
   return [];
 }
 
-export function astar(graph, start, end) {
+export function astar(graph, start, end, { heuristic: customHeuristic } = {}) {
   if (!Object.hasOwn(graph, start) || !Object.hasOwn(graph, end)) {
     return {
       path: [],
@@ -79,25 +79,28 @@ export function astar(graph, start, end) {
     };
   }
 
-  const {
-    hopDistances,
-    minimumWeight,
-    preprocessingNodes,
-    preprocessingEdges
-  } = getHopDistancesToGoal(graph, end);
+  let heuristic = customHeuristic;
+  let preprocessingNodes = 0;
+  let preprocessingEdges = 0;
 
-  if (!hopDistances.has(start)) {
-    return {
-      path: [],
-      cost: Infinity,
-      expandedNodes: 0,
-      examinedEdges: 0,
-      preprocessingNodes,
-      preprocessingEdges
-    };
+  if (!heuristic) {
+    const hopData = getHopDistancesToGoal(graph, end);
+    preprocessingNodes = hopData.preprocessingNodes;
+    preprocessingEdges = hopData.preprocessingEdges;
+
+    if (!hopData.hopDistances.has(start)) {
+      return {
+        path: [],
+        cost: Infinity,
+        expandedNodes: 0,
+        examinedEdges: 0,
+        preprocessingNodes,
+        preprocessingEdges
+      };
+    }
+
+    heuristic = (node) => hopData.hopDistances.get(node) * hopData.minimumWeight;
   }
-
-  const heuristic = (node) => hopDistances.get(node) * minimumWeight;
   const distances = new Map([[start, 0]]);
   const previous = new Map();
   const openSet = new Set([start]);

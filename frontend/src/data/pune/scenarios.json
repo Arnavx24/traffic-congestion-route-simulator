@@ -1,0 +1,62 @@
+[
+  {
+    "id": "free_flow",
+    "name": "Free Flow / Night (02:00)",
+    "description": "Baseline free-flow conditions with no incidents or closures.",
+    "hour": 2.0,
+    "incidents": [],
+    "closeRoadNames": []
+  },
+  {
+    "id": "morning_rush",
+    "name": "Morning Rush Hour (08:30)",
+    "description": "Peak morning commute across trunk, primary, and secondary arterials.",
+    "hour": 8.5,
+    "incidents": [],
+    "closeRoadNames": []
+  },
+  {
+    "id": "evening_rush",
+    "name": "Evening Rush Hour (18:30)",
+    "description": "Heavy evening peak congestion across central Pune.",
+    "hour": 18.5,
+    "incidents": [],
+    "closeRoadNames": []
+  },
+  {
+    "id": "arterial_accident",
+    "name": "Accident near Deccan Gymkhana (18:00)",
+    "description": "Localized incident at Deccan Gymkhana with 700m congestion decay.",
+    "hour": 18.0,
+    "incidents": [
+      {
+        "landmark": "Deccan Gymkhana",
+        "radiusM": 700,
+        "peakMultiplier": 3.5
+      }
+    ],
+    "closeRoadNames": []
+  },
+  {
+    "id": "bridge_closure",
+    "name": "Bridge Closure: Sambhaji Bridge (18:00)",
+    "description": "Sambhaji Bridge closed to traffic during evening peak.",
+    "hour": 18.0,
+    "incidents": [],
+    "closeRoadNames": ["Sambhaji Bridge"]
+  },
+  {
+    "id": "central_festival",
+    "name": "Festival Traffic: Bajirao & Shivaji Road (19:00)",
+    "description": "Central road closures on Bajirao Road and Shivaji Road.",
+    "hour": 19.0,
+    "incidents": [
+      {
+        "landmark": "Shaniwar Wada",
+        "radiusM": 600,
+        "peakMultiplier": 3.0
+      }
+    ],
+    "closeRoadNames": ["Bajirao Road", "Shivaji Road"]
+  }
+]
